@@ -150,7 +150,10 @@ export function CreateListingForm({ type = "item" }: { type?: ListingTypeKey }) 
   }
 
   const busy = step !== "idle";
-  const priceLabel = fields.price.trim() === "" ? "Price" : formatPrice(Number(fields.price));
+  const priceNumber = Number(fields.price);
+  const priceValid =
+    fields.price.trim() !== "" && Number.isFinite(priceNumber) && priceNumber >= 0;
+  const priceLabel = priceValid ? formatPrice(priceNumber) : "Price";
 
   return (
     <div className="flex flex-1 flex-col lg:flex-row">
@@ -365,7 +368,7 @@ export function CreateListingForm({ type = "item" }: { type?: ListingTypeKey }) 
             <p className={cn("text-2xl font-bold break-words", !fields.title && "text-muted-foreground")}>
               {fields.title || "Title"}
             </p>
-            <p className={cn("text-lg font-semibold", !fields.price && "text-muted-foreground")}>
+            <p className={cn("text-lg font-semibold", !priceValid && "text-muted-foreground")}>
               {priceLabel}
             </p>
             <p className="flex items-center gap-1 text-sm text-muted-foreground">

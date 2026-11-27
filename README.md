@@ -20,6 +20,32 @@ Other details:
 - Inputs are checked in the browser and again on the server: email format, price, a known category, and a photo URL that must point to this project's bucket. On a message, the server looks up the seller's email from the listing, so the browser can't change who receives it.
 - The page shell renders first and data streams in behind loading skeletons. Search and empty states are handled, as is a not-found page for a bad listing link.
 
+## Screenshots
+
+All of these are in [`docs/screenshots`](./docs/screenshots). They cover each flow, including what happens on bad input.
+
+| Flow | Works | Rejects bad input |
+| --- | --- | --- |
+| Browse & categories | [Home](docs/screenshots/01-home-all-listings.png) · [Electronics](docs/screenshots/02-category-electronics.png) · [Property Rentals](docs/screenshots/03-category-property-rentals.png) | — |
+| Search (bonus) | [Results for "bike"](docs/screenshots/04-search-bike.png) | [No results](docs/screenshots/05-search-no-results.png) |
+| Listing detail | [Detail page](docs/screenshots/06-listing-detail.png) | [Unknown listing → not found](docs/screenshots/17-listing-not-found.png) |
+| Message Seller | [Message sent](docs/screenshots/09-message-sent-success.png) | [Empty fields](docs/screenshots/07-message-empty-fields-error.png) · [Invalid email](docs/screenshots/08-message-invalid-email-error.png) |
+| Create listing | [Choose type](docs/screenshots/10-choose-listing-type.png) · [Filled form + preview](docs/screenshots/14-create-form-filled-with-preview.png) · [Published](docs/screenshots/15-create-success-listing-page.png) · [Shows on home](docs/screenshots/16-home-with-new-listing.png) | [Required fields](docs/screenshots/11-create-required-fields-error.png) · [Not an image](docs/screenshots/12-create-invalid-file-type-error.png) · [Negative price + bad email](docs/screenshots/13-create-invalid-price-and-email-error.png) |
+| Mobile | [Category tabs](docs/screenshots/18-mobile-category-tabs.png) · [Detail](docs/screenshots/19-mobile-listing-detail.png) · [Choose type](docs/screenshots/20-mobile-choose-listing-type.png) | — |
+
+![Home](docs/screenshots/01-home-all-listings.png)
+
+### Re-recording the demo
+
+[`scripts/demo/record.mjs`](./scripts/demo/record.mjs) drives the app with Playwright in your installed Chrome. It records `docs/demo.mp4` (H.264) and saves the screenshots above. A full run publishes one real listing.
+
+```bash
+cd scripts/demo
+npm install
+npx playwright-core install ffmpeg
+BASE_URL=http://localhost:3000 node record.mjs   # PUBLISH=0 for a dry run
+```
+
 ## API
 
 ```

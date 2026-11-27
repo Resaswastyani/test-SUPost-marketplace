@@ -45,3 +45,8 @@ next-env.d.ts
 
 # local editor/agent settings
 .claude/
+
+# demo recorder
+scripts/demo/node_modules/
+scripts/demo/.cache/
+docs/*.mp4

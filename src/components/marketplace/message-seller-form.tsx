@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { LIMITS } from "@/lib/validation";
+import { LIMITS, isEmail } from "@/lib/validation";
 
 type Props = {
   listingId: string;
@@ -15,16 +15,26 @@ type Props = {
 };
 
 type Status = "idle" | "sending" | "sent";
+type FieldErrors = { email?: string; message?: string };
 
 export function MessageSellerForm({ listingId, listingTitle }: Props) {
   const [buyerEmail, setBuyerEmail] = useState("");
   const [message, setMessage] = useState("Hi, is this still available?");
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+
+    const found: FieldErrors = {};
+    if (!buyerEmail.trim()) found.email = "Enter your email so the seller can reply.";
+    else if (!isEmail(buyerEmail)) found.email = "Enter a valid email address.";
+    if (!message.trim()) found.message = "Write a message to the seller.";
+    setFieldErrors(found);
+    if (Object.keys(found).length > 0) return;
+
     setStatus("sending");
     try {
       const res = await fetch("/api/messages", {
@@ -78,6 +88,7 @@ export function MessageSellerForm({ listingId, listingTitle }: Props) {
   return (
     <form
       onSubmit={onSubmit}
+      noValidate
       className="space-y-3 rounded-xl border bg-white p-4 shadow-xs"
       aria-labelledby="message-seller-heading"
     >
@@ -98,9 +109,19 @@ export function MessageSellerForm({ listingId, listingTitle }: Props) {
           placeholder="you@email.com"
           value={buyerEmail}
           maxLength={LIMITS.email}
-          onChange={(e) => setBuyerEmail(e.target.value)}
+          onChange={(e) => {
+            setBuyerEmail(e.target.value);
+            setFieldErrors((f) => ({ ...f, email: undefined }));
+          }}
+          aria-invalid={!!fieldErrors.email}
+          aria-describedby={fieldErrors.email ? "buyer-email-error" : undefined}
           className="h-10 bg-white"
         />
+        {fieldErrors.email ? (
+          <p id="buyer-email-error" className="text-sm text-destructive" role="alert">
+            {fieldErrors.email}
+          </p>
+        ) : null}
       </div>
 
       <div className="space-y-1.5">
@@ -111,9 +132,19 @@ export function MessageSellerForm({ listingId, listingTitle }: Props) {
           rows={4}
           value={message}
           maxLength={LIMITS.message}
-          onChange={(e) => setMessage(e.target.value)}
+          onChange={(e) => {
+            setMessage(e.target.value);
+            setFieldErrors((f) => ({ ...f, message: undefined }));
+          }}
+          aria-invalid={!!fieldErrors.message}
+          aria-describedby={fieldErrors.message ? "message-error" : undefined}
           className="resize-none bg-white"
         />
+        {fieldErrors.message ? (
+          <p id="message-error" className="text-sm text-destructive" role="alert">
+            {fieldErrors.message}
+          </p>
+        ) : null}
       </div>
 
       {error ? (
