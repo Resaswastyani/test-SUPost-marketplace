@@ -1,5 +1,6 @@
 import "server-only";
 import type Stripe from "stripe";
+import { getStripe } from "./stripe";
 import { getSupabaseAdmin } from "./supabase-admin";
 import type { Order } from "./types";
 
@@ -65,6 +66,23 @@ export async function completeOrder(
   }
 
   return { ...order, status: "paid" };
+}
+
+/**
+ * Fallback for when the webhook hasn't arrived (or couldn't be registered):
+ * ask Stripe directly whether the Checkout Session was paid, and if so run
+ * the same idempotent completion as the webhook. Only trusts Stripe's answer.
+ */
+export async function reconcileOrderWithStripe(order: Order): Promise<boolean> {
+  if (order.status !== "pending") return false;
+  const session = await getStripe().checkout.sessions.retrieve(
+    order.checkout_session_id,
+    {},
+    { stripeAccount: order.stripe_account_id }
+  );
+  if (session.payment_status !== "paid") return false;
+  await completeOrder(session, order.stripe_account_id);
+  return true;
 }
 
 /** Checkout session expired without payment. */

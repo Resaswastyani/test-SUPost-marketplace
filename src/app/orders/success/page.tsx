@@ -6,7 +6,7 @@ import { CircleAlert, CircleCheck, LoaderCircle, Receipt } from "lucide-react";
 import { AutoRefresh } from "@/components/payments/auto-refresh";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getOrderBySession } from "@/lib/orders";
+import { getOrderBySession, reconcileOrderWithStripe } from "@/lib/orders";
 import { platformFeePercent } from "@/lib/stripe";
 import { hasSupabaseAdmin } from "@/lib/supabase-admin";
 import { cn } from "@/lib/utils";
@@ -33,8 +33,18 @@ export default function OrderSuccessPage({ searchParams }: PageProps<"/orders/su
 async function Confirmation({ searchParams }: Pick<PageProps<"/orders/success">, "searchParams">) {
   const { session_id } = await searchParams;
   const sessionId = typeof session_id === "string" ? session_id : "";
-  const order =
+  let order =
     sessionId.startsWith("cs_") && hasSupabaseAdmin() ? await getOrderBySession(sessionId) : null;
+
+  // The webhook normally confirms the payment first. If it hasn't yet, verify
+  // the session with Stripe ourselves so the buyer isn't left waiting.
+  if (order?.status === "pending") {
+    const confirmed = await reconcileOrderWithStripe(order).catch((err) => {
+      console.error("Reconciling order with Stripe failed", err);
+      return false;
+    });
+    if (confirmed) order = await getOrderBySession(sessionId);
+  }
 
   if (!order) {
     return (
