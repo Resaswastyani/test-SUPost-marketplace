@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, Clock, MapPin, Tag } from "lucide-react";
+import { DataErrorBoundary } from "@/components/marketplace/error-boundary";
 import { MessageSellerForm } from "@/components/marketplace/message-seller-form";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -28,9 +29,11 @@ export async function generateMetadata({
 
 export default function ItemPage({ params }: PageProps<"/item/[id]">) {
   return (
-    <Suspense fallback={<ItemSkeleton />}>
-      <ItemDetail params={params} />
-    </Suspense>
+    <DataErrorBoundary title="Couldn't load this listing">
+      <Suspense fallback={<ItemSkeleton />}>
+        <ItemDetail params={params} />
+      </Suspense>
+    </DataErrorBoundary>
   );
 }
 

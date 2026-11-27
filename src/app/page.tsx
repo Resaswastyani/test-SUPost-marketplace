@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { CategorySidebar, CategoryTabs } from "@/components/marketplace/category-nav";
+import { DataErrorBoundary } from "@/components/marketplace/error-boundary";
 import { ListingGrid, ListingGridSkeleton } from "@/components/marketplace/listing-grid";
 import { getCategoryBySlug } from "@/lib/categories";
 import { sanitizeSearch } from "@/lib/validation";
@@ -34,9 +35,11 @@ async function Browse({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
         <CategoryTabs activeSlug={category?.slug} q={q} />
         <h2 className="mt-4 mb-1 text-xl font-bold lg:mt-0">{heading}</h2>
         {/* key: show the skeleton again whenever the filters change */}
-        <Suspense key={`${category?.slug ?? "all"}|${q}`} fallback={<ListingGridSkeleton />}>
-          <ListingGrid category={category?.name} q={q || undefined} />
-        </Suspense>
+        <DataErrorBoundary key={`${category?.slug ?? "all"}|${q}`} title="Couldn't load listings">
+          <Suspense fallback={<ListingGridSkeleton />}>
+            <ListingGrid category={category?.name} q={q || undefined} />
+          </Suspense>
+        </DataErrorBoundary>
       </main>
     </>
   );

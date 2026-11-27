@@ -8,7 +8,7 @@ A mini marketplace in the style of local "buy & sell" sites. Visitors can post a
 
 | Requirement | Where |
 | --- | --- |
-| **Create listing**: photo upload + title, description, price, email, category (and location), saved in Supabase | `/create` → photo goes to the `listing-images` Storage bucket, row goes to `listings` via `POST /api/listings` |
+| **Create listing**: photo upload + title, description, price, email, category (and location), saved in Supabase | `/create` (choose listing type) → `/create/item`, `/create/vehicle` or `/create/home`. The photo goes to the `listing-images` Storage bucket and the row goes to `listings` via `POST /api/listings` |
 | **Browse**: every listing in a responsive grid, with category tabs to filter | `/` and `/?category=electronics` (sidebar on desktop, scrollable tabs on mobile) |
 | **Listing detail**: photo plus full details | `/item/[id]` |
 | **Message Seller**: saves the buyer's message in Supabase | form on `/item/[id]` → `POST /api/messages` → `messages` table |
@@ -58,7 +58,8 @@ POST /api/messages        { listing_id, buyer_email, message }  → { ok, emailS
 src/
 ├── app/
 │   ├── page.tsx                 # home: sidebar/tabs + listing grid (search & category via URL)
-│   ├── create/page.tsx          # create listing
+│   ├── create/page.tsx          # choose listing type
+│   ├── create/{item,vehicle,home}/page.tsx  # create listing form (category preset per type)
 │   ├── item/[id]/page.tsx       # listing detail + message seller
 │   └── api/                     # listings, listings/[id], messages
 ├── components/

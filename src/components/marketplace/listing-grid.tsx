@@ -14,19 +14,9 @@ type Props = {
   q?: string;
 };
 
+/** Errors propagate to the surrounding <DataErrorBoundary> (see app/page.tsx). */
 export async function ListingGrid({ category, q }: Props) {
-  let listings;
-  try {
-    listings = await fetchListings({ category, q });
-  } catch (err) {
-    console.error(err);
-    return (
-      <EmptyState
-        title="Couldn't load listings"
-        body="Something went wrong while talking to the database. Please refresh the page."
-      />
-    );
-  }
+  const listings = await fetchListings({ category, q });
 
   if (listings.length === 0) {
     return (

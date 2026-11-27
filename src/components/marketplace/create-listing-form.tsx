@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { CATEGORY_NAMES } from "@/lib/categories";
+import { getListingType, type ListingTypeKey } from "@/lib/listing-types";
 import { formatPrice } from "@/lib/format";
 import { ACCEPTED_IMAGE_TYPES, MAX_UPLOAD_BYTES, compressImage, extensionFor } from "@/lib/image";
 import { getSupabase, LISTING_IMAGES_BUCKET } from "@/lib/supabase";
@@ -43,10 +44,15 @@ const INITIAL: Fields = {
   description: "",
 };
 
-export function CreateListingForm() {
+export function CreateListingForm({ type = "item" }: { type?: ListingTypeKey }) {
+  const listingType = getListingType(type);
+  const categoryOptions = listingType.categories ?? CATEGORY_NAMES;
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
-  const [fields, setFields] = useState<Fields>(INITIAL);
+  const [fields, setFields] = useState<Fields>(() => ({
+    ...INITIAL,
+    category: listingType.defaultCategory ?? "",
+  }));
   const [selected, setSelected] = useState<{ file: File; url: string } | null>(null);
   const [dragging, setDragging] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
@@ -157,12 +163,12 @@ export function CreateListingForm() {
         <div className="space-y-4 p-4 sm:p-5">
           <div>
             <Link
-              href="/"
+              href="/create"
               className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
             >
-              <ArrowLeft className="size-4" /> Marketplace
+              <ArrowLeft className="size-4" /> Choose listing type
             </Link>
-            <h1 className="mt-1 text-2xl font-bold">Item for sale</h1>
+            <h1 className="mt-1 text-2xl font-bold">{listingType.title}</h1>
             <p className="text-sm text-muted-foreground">
               Fill in the details. Fields marked * are required.
             </p>
@@ -239,7 +245,7 @@ export function CreateListingForm() {
           <Field label="Title *" htmlFor="title" error={errors.title}>
             <Input
               id="title"
-              placeholder="What are you selling?"
+              placeholder={listingType.titlePlaceholder}
               value={fields.title}
               maxLength={LIMITS.title}
               onChange={(e) => set("title", e.target.value)}
@@ -261,7 +267,7 @@ export function CreateListingForm() {
                 <SelectValue placeholder="Select a category" />
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false}>
-                {CATEGORY_NAMES.map((name) => (
+                {categoryOptions.map((name) => (
                   <SelectItem key={name} value={name}>
                     {name}
                   </SelectItem>
@@ -318,7 +324,7 @@ export function CreateListingForm() {
             <Textarea
               id="description"
               rows={5}
-              placeholder="Describe your item: condition, size, pickup details…"
+              placeholder={listingType.descriptionPlaceholder}
               value={fields.description}
               maxLength={LIMITS.description}
               onChange={(e) => set("description", e.target.value)}
