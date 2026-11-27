@@ -53,3 +53,7 @@ docs/*.mp4
 
 .vercel
 .env*
+
+# webhook watcher state/log
+scripts/.webhook-state.json
+scripts/.webhook-watch.log
