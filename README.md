@@ -19,6 +19,22 @@ The Stripe sandbox is shared with other candidates, so the webhook acknowledges 
 
 **Try it:** open a listing with the ⚡ Buy Now badge (`/?buy=1`), pay with `4242 4242 4242 4242`, any future date, any CVC and any ZIP, and you'll land on the success page with the item marked Sold.
 
+### Notes for the reviewer
+
+- **Onboarded seller:** `maya.seller@example.com` (connected account `acct_1UgRsvLMqOLTgOdP`, charges and payouts enabled). Its listings **"Vintage record player" ($85)** and **"Instant camera, like new" ($70)** are available to buy. `alex.rivera@example.com` started onboarding but didn't finish, so the road bike shows no Buy Now.
+- **Seller paid minus fee:** the demo purchase ("Classic novels bundle", $24.00) is charge `ch_3UgSfBLMqOLTgOdP1Q6h8EtZ` on the seller's account. Stripe's balance transaction shows application fee **$2.40** (10%) to the platform, Stripe fee $1.00, and **$20.60 net to the seller**.
+- **Webhook:** the code and `scripts/create-webhook.mjs` are ready. Registering the endpoint failed because the shared sandbox has hit Stripe's limit of **16 webhook endpoints** (all taken by other candidates), and v2 Event Destinations share that limit. Other candidates' endpoints weren't touched. Until a slot frees up, `/orders/success` confirms the payment by retrieving the Checkout Session from Stripe on the server. It then runs the same idempotent completion the webhook uses, so the order is marked **paid** and the listing **Sold**. The webhook handler itself was tested with signed events: a bad signature gets 400, unknown sessions and accounts get 200 and are ignored, and a known seller is synced.
+
+### Screenshots (Test 4)
+
+All are in [`docs/screenshots/stripe`](./docs/screenshots/stripe). The demo video (2:50) is `docs/stripe-demo.mp4`, recorded with [`scripts/demo/record-stripe.mjs`](./scripts/demo/record-stripe.mjs).
+
+| Step | Works | Rejects bad input or state |
+| --- | --- | --- |
+| Seller onboarding | [Connect page](docs/screenshots/stripe/03-connect-with-stripe-page.png) · [Stripe-hosted onboarding](docs/screenshots/stripe/05-stripe-hosted-onboarding.png) · [Seller connected](docs/screenshots/stripe/07-seller-onboarded.png) · [`sellers` table](docs/screenshots/stripe/16-supabase-sellers-table.jpg) | [Invalid email](docs/screenshots/stripe/04-error-connect-invalid-email.png) · [Onboarding not finished](docs/screenshots/stripe/06-error-onboarding-incomplete.png) |
+| Buy Now | [Buy Now listings](docs/screenshots/stripe/01-buy-now-listings.png) · [Listing with Buy Now](docs/screenshots/stripe/08-listing-with-buy-now.png) · [Stripe Checkout](docs/screenshots/stripe/09-stripe-checkout.png) | [Seller not onboarded → no Buy Now](docs/screenshots/stripe/02-error-seller-not-onboarded.png) · [Checkout canceled](docs/screenshots/stripe/10-error-checkout-canceled.png) · [Card declined](docs/screenshots/stripe/11-error-card-declined.png) |
+| Order confirmation | [Success page](docs/screenshots/stripe/12-payment-success.png) · [`orders` table](docs/screenshots/stripe/15-supabase-orders-table.jpg) · [Listing Sold](docs/screenshots/stripe/13-listing-sold.png) · [Sold badge in grid](docs/screenshots/stripe/14-grid-sold-badge.png) | — |
+
 **Set up:** add the env vars from [`.env.example`](./.env.example), then run the Test 4 part of [`supabase-schema.sql`](./supabase-schema.sql). Register the webhook once with `node --env-file=.env.local scripts/create-webhook.mjs https://YOUR-APP.vercel.app` and put the printed `whsec_…` in `STRIPE_WEBHOOK_SECRET`.
 
 ## Features (Test 3)
