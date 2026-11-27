@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LayoutGrid, Plus } from "lucide-react";
+import { LayoutGrid, Plus, Wallet, Zap } from "lucide-react";
 import { CATEGORIES } from "@/lib/categories";
 import { browseUrl } from "@/lib/urls";
 import { cn } from "@/lib/utils";
@@ -10,18 +10,26 @@ import { SearchBox } from "./search-box";
 type Props = {
   activeSlug?: string;
   q?: string;
+  buy?: boolean;
 };
 
 /** Desktop sidebar: search, create button and the category list. */
-export function CategorySidebar({ activeSlug, q }: Props) {
+export function CategorySidebar({ activeSlug, q, buy = false }: Props) {
   return (
     <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-[300px] shrink-0 overflow-y-auto border-r bg-white px-3 py-4 lg:block xl:w-[340px]">
       <h1 className="px-2 text-2xl font-bold">Marketplace</h1>
-      <SearchBox defaultValue={q} category={activeSlug} className="mt-3 px-1" />
+      <SearchBox defaultValue={q} category={activeSlug} buy={buy} className="mt-3 px-1" />
 
       <nav className="mt-3 space-y-0.5" aria-label="Browse">
-        <SidebarLink href={browseUrl({ q })} active={!activeSlug} icon={<LayoutGrid className="size-5" />}>
+        <SidebarLink href={browseUrl({ q })} active={!activeSlug && !buy} icon={<LayoutGrid className="size-5" />}>
           Browse all
+        </SidebarLink>
+        <SidebarLink
+          href={browseUrl({ q, buy: true })}
+          active={!activeSlug && buy}
+          icon={<Zap className="size-5" />}
+        >
+          Buy Now
         </SidebarLink>
       </nav>
 
@@ -30,6 +38,12 @@ export function CategorySidebar({ activeSlug, q }: Props) {
         className={cn(buttonVariants({ size: "lg" }), "mt-3 h-10 w-full font-semibold")}
       >
         <Plus className="size-4" /> Create new listing
+      </Link>
+      <Link
+        href="/sell"
+        className={cn(buttonVariants({ variant: "outline", size: "lg" }), "mt-2 h-10 w-full font-semibold")}
+      >
+        <Wallet className="size-4" /> Get paid with Stripe
       </Link>
 
       <div className="my-4 border-t" />
@@ -41,7 +55,7 @@ export function CategorySidebar({ activeSlug, q }: Props) {
           return (
             <SidebarLink
               key={c.slug}
-              href={browseUrl({ category: c.slug, q })}
+              href={browseUrl({ category: c.slug, q, buy })}
               active={activeSlug === c.slug}
               icon={Icon ? <Icon className="size-5" /> : null}
             >
@@ -88,19 +102,22 @@ function SidebarLink({
 }
 
 /** Mobile / tablet: search + horizontally scrollable category tabs. */
-export function CategoryTabs({ activeSlug, q }: Props) {
+export function CategoryTabs({ activeSlug, q, buy = false }: Props) {
   return (
     <div className="space-y-3 lg:hidden">
-      <SearchBox defaultValue={q} category={activeSlug} />
+      <SearchBox defaultValue={q} category={activeSlug} buy={buy} />
       <nav
         aria-label="Categories"
         className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
       >
-        <Tab href={browseUrl({ q })} active={!activeSlug}>
+        <Tab href={browseUrl({ q })} active={!activeSlug && !buy}>
           All
         </Tab>
+        <Tab href={browseUrl({ q, buy: true })} active={!activeSlug && buy}>
+          ⚡ Buy Now
+        </Tab>
         {CATEGORIES.map((c) => (
-          <Tab key={c.slug} href={browseUrl({ category: c.slug, q })} active={activeSlug === c.slug}>
+          <Tab key={c.slug} href={browseUrl({ category: c.slug, q, buy })} active={activeSlug === c.slug}>
             {c.name}
           </Tab>
         ))}

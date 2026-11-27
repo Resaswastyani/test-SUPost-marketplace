@@ -1,10 +1,27 @@
-# Marketplace — Test 3
+# Marketplace — Test 3 + Test 4 (Stripe Connect)
 
-A mini marketplace in the style of local "buy & sell" sites. Visitors can post an item with a photo, browse listings by category, search by keyword, open a listing's page, and message the seller. No login needed.
+A mini marketplace in the style of local "buy & sell" sites. Visitors can post an item with a photo, browse listings by category, search by keyword, open a listing's page, and message the seller. Sellers can connect Stripe, and buyers can then pay for their items with **Buy Now**. No login needed.
 
-**Stack:** Next.js 16 (App Router, React 19, TypeScript) · Tailwind CSS v4 · shadcn/ui · Supabase (Postgres + Storage) · Vercel
+**Live:** https://resa-supost-marketplace.vercel.app · **Stack:** Next.js 16 (App Router, React 19, TypeScript) · Tailwind CSS v4 · shadcn/ui · Supabase (Postgres + Storage) · Stripe Connect (sandbox) · Vercel
 
-## Features
+The Test 3 version is kept at the git tag [`test-3`](../../tree/test-3).
+
+## Test 4: Stripe Connect
+
+| Requirement | How it works |
+| --- | --- |
+| **Seller onboarding** | `/sell` → the seller enters the email on their listings → `POST /api/stripe/connect` creates a connected account (Express dashboard, `controller.fees.payer=account`, `losses.payments=stripe`) and sends them to Stripe-hosted onboarding. The account ID is saved in the `sellers` table, and on return `/sell/return` shows their status. `account.updated` webhooks keep it in sync. |
+| **Buy Now** | Listings whose seller has `charges_enabled` get a **Buy Now** button (and a badge in the grid, plus a "Buy Now" filter). `POST /api/checkout` re-checks the seller with Stripe and creates a Checkout Session. Listings from sellers who haven't onboarded can't be bought: the API refuses them too. |
+| **Pay the seller** | A **direct charge** on the seller's connected account (`stripeAccount` header) with `payment_intent_data.application_fee_amount` = 10% (`PLATFORM_FEE_PERCENT`). The seller gets the rest. |
+| **Order confirmation** | A pending row goes into `orders` at checkout. The Connect webhook `POST /api/stripe/webhook` verifies the signature, then on `checkout.session.completed` marks the order **paid** and the listing **Sold**. `/orders/success` shows the receipt: total, platform fee, and the seller's share. |
+
+The Stripe sandbox is shared with other candidates, so the webhook acknowledges unknown sessions and accounts with `200` and ignores them. `sellers` and `orders` have RLS on with no public policies. Only the server writes them, using the service-role key.
+
+**Try it:** open a listing with the ⚡ Buy Now badge (`/?buy=1`), pay with `4242 4242 4242 4242`, any future date, any CVC and any ZIP, and you'll land on the success page with the item marked Sold.
+
+**Set up:** add the env vars from [`.env.example`](./.env.example), then run the Test 4 part of [`supabase-schema.sql`](./supabase-schema.sql). Register the webhook once with `node --env-file=.env.local scripts/create-webhook.mjs https://YOUR-APP.vercel.app` and put the printed `whsec_…` in `STRIPE_WEBHOOK_SECRET`.
+
+## Features (Test 3)
 
 | Requirement | Where |
 | --- | --- |

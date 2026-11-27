@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, Store } from "lucide-react";
+import { Plus, Store, Wallet } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +23,14 @@ export function Header() {
             )}
           >
             Browse all
+          </Link>
+          <Link
+            href="/sell"
+            aria-label="Get paid with Stripe"
+            className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "px-3 font-semibold")}
+          >
+            <Wallet className="size-4" />
+            <span className="hidden md:inline">Get paid</span>
           </Link>
           <Link
             href="/create"

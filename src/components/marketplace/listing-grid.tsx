@@ -3,6 +3,7 @@ import { PackageSearch, Plus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchListings } from "@/lib/listings";
+import { getPayableSellerEmails, listPayableSellerEmails, normalizeEmail } from "@/lib/sellers";
 import { cn } from "@/lib/utils";
 import { ListingCard } from "./listing-card";
 
@@ -12,20 +13,37 @@ const GRID =
 type Props = {
   category?: string; // display name
   q?: string;
+  /** Only items that can be bought online right now. */
+  buyNowOnly?: boolean;
 };
 
 /** Errors propagate to the surrounding <DataErrorBoundary> (see app/page.tsx). */
-export async function ListingGrid({ category, q }: Props) {
-  const listings = await fetchListings({ category, q });
+export async function ListingGrid({ category, q, buyNowOnly = false }: Props) {
+  let listings;
+  let payable: Set<string>;
+  if (buyNowOnly) {
+    const emails = await listPayableSellerEmails();
+    payable = new Set(emails);
+    listings = emails.length
+      ? await fetchListings({ category, q, sellerEmails: emails, availableOnly: true })
+      : [];
+  } else {
+    listings = await fetchListings({ category, q });
+    payable = await getPayableSellerEmails(listings.map((l) => l.seller_email));
+  }
 
   if (listings.length === 0) {
     return (
       <EmptyState
-        title={q ? `No results for “${q}”` : "No listings yet"}
+        title={
+          buyNowOnly ? "Nothing to buy online yet" : q ? `No results for “${q}”` : "No listings yet"
+        }
         body={
-          q
-            ? "Try a different keyword or browse another category."
-            : "Be the first to post something in this category."
+          buyNowOnly
+            ? "Listings get a Buy Now button once their seller connects a Stripe account."
+            : q
+              ? "Try a different keyword or browse another category."
+              : "Be the first to post something in this category."
         }
       />
     );
@@ -38,7 +56,13 @@ export async function ListingGrid({ category, q }: Props) {
       </p>
       <div className={GRID}>
         {listings.map((listing, i) => (
-          <ListingCard key={listing.id} listing={listing} priority={i < 4} eager={i < 12} />
+          <ListingCard
+            key={listing.id}
+            listing={listing}
+            priority={i < 4}
+            eager={i < 12}
+            buyable={payable.has(normalizeEmail(listing.seller_email))}
+          />
         ))}
       </div>
     </>

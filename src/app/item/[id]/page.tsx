@@ -3,15 +3,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, Clock, MapPin, Tag } from "lucide-react";
+import { ArrowLeft, BadgeCheck, CircleAlert, Clock, MapPin, Tag, Wallet } from "lucide-react";
 import { DataErrorBoundary } from "@/components/marketplace/error-boundary";
 import { MessageSellerForm } from "@/components/marketplace/message-seller-form";
+import { BuyNowButton } from "@/components/payments/buy-now-button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCategoryByName } from "@/lib/categories";
 import { formatPrice, initials, timeAgoFromNow } from "@/lib/format";
 import { fetchListing } from "@/lib/listings";
+import { getSellerByEmail, isPayable } from "@/lib/sellers";
+import { isChargeableAmount } from "@/lib/stripe";
+import type { Listing } from "@/lib/types";
 import { browseUrl } from "@/lib/urls";
 
 export async function generateMetadata({
@@ -27,20 +31,30 @@ export async function generateMetadata({
   };
 }
 
-export default function ItemPage({ params }: PageProps<"/item/[id]">) {
+export default function ItemPage({ params, searchParams }: PageProps<"/item/[id]">) {
   return (
     <DataErrorBoundary title="Couldn't load this listing">
       <Suspense fallback={<ItemSkeleton />}>
-        <ItemDetail params={params} />
+        <ItemDetail params={params} searchParams={searchParams} />
       </Suspense>
     </DataErrorBoundary>
   );
 }
 
-async function ItemDetail({ params }: Pick<PageProps<"/item/[id]">, "params">) {
-  const { id } = await params;
+async function ItemDetail({
+  params,
+  searchParams,
+}: Pick<PageProps<"/item/[id]">, "params" | "searchParams">) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
   const listing = await fetchListing(id);
   if (!listing) notFound();
+
+  const seller = await getSellerByEmail(listing.seller_email).catch((err) => {
+    console.error(err);
+    return null;
+  });
+  const payable = isPayable(seller);
+  const checkoutCanceled = query.checkout === "canceled";
 
   const category = getCategoryByName(listing.category);
   const listedAgo = timeAgoFromNow(listing.created_at);
@@ -86,7 +100,16 @@ async function ItemDetail({ params }: Pick<PageProps<"/item/[id]">, "params">) {
         <div className="space-y-4 p-5">
           <div>
             <h1 className="text-2xl leading-tight font-bold break-words">{listing.title}</h1>
-            <p className="mt-1 text-xl font-semibold">{formatPrice(listing.price)}</p>
+            <p className="mt-1 flex items-center gap-2 text-xl font-semibold">
+              <span className={listing.status === "sold" ? "text-muted-foreground line-through" : undefined}>
+                {formatPrice(listing.price)}
+              </span>
+              {listing.status === "sold" ? (
+                <span className="rounded-md bg-neutral-900 px-2 py-0.5 text-xs font-bold tracking-wide text-white uppercase">
+                  Sold
+                </span>
+              ) : null}
+            </p>
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-1">
                 <Clock className="size-4" /> Listed {listedAgo}
@@ -101,6 +124,14 @@ async function ItemDetail({ params }: Pick<PageProps<"/item/[id]">, "params">) {
               </Badge>
             </Link>
           </div>
+
+          {checkoutCanceled && listing.status !== "sold" ? (
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">
+              Checkout was canceled. You haven&apos;t been charged.
+            </p>
+          ) : null}
+
+          <PurchasePanel listing={listing} payable={payable} />
 
           <Separator />
 
@@ -142,11 +173,70 @@ async function ItemDetail({ params }: Pick<PageProps<"/item/[id]">, "params">) {
                 {listing.seller_email}
               </a>
             </div>
+            {payable ? (
+              <p className="mt-2 inline-flex items-center gap-1 text-sm text-green-700">
+                <BadgeCheck className="size-4" /> Accepts card payments through Stripe
+              </p>
+            ) : null}
           </div>
 
           <MessageSellerForm listingId={listing.id} listingTitle={listing.title} />
         </div>
       </aside>
+    </div>
+  );
+}
+
+function PurchasePanel({ listing, payable }: { listing: Listing; payable: boolean }) {
+  if (listing.status === "sold") {
+    const soldOn = listing.sold_at
+      ? new Date(listing.sold_at).toLocaleDateString("en-US", {
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+        })
+      : null;
+    return (
+      <div className="rounded-xl bg-neutral-100 p-4 text-sm">
+        <p className="font-semibold">This item has been sold.</p>
+        <p className="mt-0.5 text-muted-foreground">
+          {soldOn ? `Sold on ${soldOn}. ` : "It's no longer available. "}
+          <Link href="/" className="font-medium text-primary hover:underline">
+            Browse other items
+          </Link>
+        </p>
+      </div>
+    );
+  }
+
+  if (payable && isChargeableAmount(listing.price)) {
+    return <BuyNowButton listingId={listing.id} priceLabel={formatPrice(listing.price)} />;
+  }
+
+  if (payable) {
+    return (
+      <p className="rounded-xl bg-secondary/60 p-3 text-sm text-muted-foreground">
+        {listing.price <= 0
+          ? "This item is free. Message the seller to arrange pickup."
+          : "This price is too high for online checkout. Message the seller to arrange payment."}
+      </p>
+    );
+  }
+
+  return (
+    <div className="rounded-xl border border-dashed p-3 text-sm">
+      <p className="flex items-center gap-1.5 font-medium">
+        <CircleAlert className="size-4 text-muted-foreground" /> Online payment isn&apos;t available yet
+      </p>
+      <p className="mt-0.5 text-muted-foreground">
+        The seller hasn&apos;t connected Stripe, so for now you can only message them.
+      </p>
+      <Link
+        href="/sell"
+        className="mt-2 inline-flex items-center gap-1 font-medium text-[#635bff] hover:underline"
+      >
+        <Wallet className="size-4" /> Is this your listing? Connect with Stripe
+      </Link>
     </div>
   );
 }
