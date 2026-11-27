@@ -46,6 +46,8 @@ npx playwright-core install ffmpeg
 BASE_URL=http://localhost:3000 node record.mjs   # PUBLISH=0 for a dry run
 ```
 
+To check the four pass criteria on a deployed site, run `BASE_URL=https://resa-supost-marketplace.vercel.app node smoke.mjs`. The full run creates one listing and sends one message; add `SKIP_WRITE=1` to only read.
+
 ## API
 
 ```
