@@ -50,3 +50,6 @@ next-env.d.ts
 scripts/demo/node_modules/
 scripts/demo/.cache/
 docs/*.mp4
+
+.vercel
+.env*
